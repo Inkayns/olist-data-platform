@@ -3,6 +3,8 @@
 pgdata/
 __pycache__/
 *.pyc
+*.duckdb
+*.duckdb.wal
 data/raw/*.csv
 dbt_olist/target/
 dbt_olist/logs/

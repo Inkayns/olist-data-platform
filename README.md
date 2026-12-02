@@ -2,6 +2,9 @@
 
 Data platform berbasis **PostgreSQL 18 + Python (`uv`) + dbt-postgres** menggunakan arsitektur **Medallion (Bronze → Silver → Gold)** dengan dataset publik Olist Brazilian E-Commerce (Kaggle).
 
+- **Live Dashboard:** https://olist-data-platform.streamlit.app/
+- **Google Colab (Demo Interaktif Pipeline & SQL):** [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Inkayns/olist-data-platform/blob/main/notebooks/olist_data_platform_demo.ipynb)
+
 ## Arsitektur Data
 
 1. **Bronze (`bronze.*`)**: 9 tabel mentah hasil ingestion 1:1 dari file CSV (`data/raw/`) menggunakan PostgreSQL `COPY`.
