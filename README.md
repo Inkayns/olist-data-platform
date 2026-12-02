@@ -29,7 +29,10 @@ uv run python -m src.download_data
 # 5. Bangun seluruh Data Warehouse (Bronze -> Silver -> Gold + 50 tests)
 uv run python -m src.run_pipeline
 
-# 6. Buka Dashboard Interaktif
+# 6. Verifikasi otomatis integritas platform (6 checks PASS)
+uv run python -m src.verify_platform
+
+# 7. Buka Dashboard Interaktif
 uv run streamlit run app.py
 ```
 

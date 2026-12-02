@@ -26,11 +26,11 @@ def main() -> None:
     print("\n[3/5] Membangun layer Silver & Gold (Star Schema + Mart) via dbt...")
     run_dbt(["run"])
 
-    print("\n[4/5] Menjalankan automated data quality tests via dbt...")
-    run_dbt(["test"])
-
-    print("\n[5/5] Membuat dokumentasi & data lineage (dbt docs)...")
+    print("\n[4/5] Membuat dokumentasi & data lineage (dbt docs)...")
     run_dbt(["docs", "generate"])
+
+    print("\n[5/5] Menjalankan automated data quality tests via dbt...")
+    run_dbt(["test"])
 
     print("\nRingkasan isi Data Warehouse (olist_dw):")
     show_summary()

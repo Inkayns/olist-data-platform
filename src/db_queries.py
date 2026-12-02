@@ -1,6 +1,7 @@
 import json
 import sqlite3
 from decimal import Decimal
+from functools import lru_cache
 import pandas as pd
 import psycopg
 from psycopg import sql
@@ -9,7 +10,9 @@ from src.config import BASE_DIR, SNAPSHOT_PATH, get_pg_config
 
 def is_postgres_available() -> bool:
     try:
-        with psycopg.connect(**get_pg_config()) as conn:
+        cfg = get_pg_config()
+        cfg["connect_timeout"] = 1
+        with psycopg.connect(**cfg) as conn:
             with conn.cursor() as cur:
                 cur.execute("SELECT 1")
         return True
@@ -17,6 +20,7 @@ def is_postgres_available() -> bool:
         return False
 
 
+@lru_cache(maxsize=1)
 def get_active_backend() -> str:
     if is_postgres_available():
         return "postgres"
@@ -363,8 +367,8 @@ def load_dbt_test_summary() -> dict | None:
         results = data.get("results", [])
         test_results = [r for r in results if str(r.get("unique_id", "")).startswith("test.")]
         if test_results:
-            passed = sum(1 for r in test_results if r.get("status") == "pass")
-            failed = sum(1 for r in test_results if r.get("status") != "pass")
+            passed = sum(1 for r in test_results if r.get("status") in {"pass", "success"})
+            failed = sum(1 for r in test_results if r.get("status") not in {"pass", "success"})
             return {
                 "total": len(test_results),
                 "passed": passed,
