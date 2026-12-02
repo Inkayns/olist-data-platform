@@ -1,0 +1,9 @@
+.venv/
+.env
+pgdata/
+__pycache__/
+*.pyc
+data/raw/*.csv
+dbt_olist/target/
+dbt_olist/logs/
+dbt_olist/dbt_packages/

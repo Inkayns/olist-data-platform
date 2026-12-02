@@ -1,0 +1,124 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: "Customer dimension enriched with geolocation and repeat-order metrics."
+    columns:
+      - name: customer_id
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_products
+    description: "Product dimension with standardized English categories and physical volume."
+    columns:
+      - name: product_id
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_sellers
+    description: "Seller dimension enriched with geolocation coordinates."
+    columns:
+      - name: seller_id
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_geolocation
+    description: "Deduplicated Brazilian zip code coordinates."
+    columns:
+      - name: zip_code_prefix
+        tests:
+          - not_null
+          - unique
+
+  - name: dim_date
+    description: "Calendar date dimension (2016-2018)."
+    columns:
+      - name: date_key
+        tests:
+          - not_null
+          - unique
+
+  - name: fct_orders
+    description: "Order-level fact table combining GMV, payments, SLA, and reviews."
+    columns:
+      - name: order_id
+        tests:
+          - not_null
+          - unique
+      - name: customer_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+      - name: purchase_date_key
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: date_key
+
+  - name: fct_order_items
+    description: "Item-level fact table linking orders, products, and sellers."
+    columns:
+      - name: order_item_key
+        tests:
+          - not_null
+          - unique
+      - name: product_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: product_id
+      - name: seller_id
+        tests:
+          - relationships:
+              arguments:
+                to: ref('dim_sellers')
+                field: seller_id
+
+  - name: fct_payments
+    description: "Payment-level fact table."
+    columns:
+      - name: payment_key
+        tests:
+          - not_null
+          - unique
+
+  - name: fct_reviews
+    description: "Review-level fact table."
+    columns:
+      - name: review_order_key
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_sales_monthly
+    description: "Monthly sales, GMV, customer volume, review score, and late rate."
+    columns:
+      - name: year_month
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_delivery_sla
+    description: "Delivery SLA and review performance aggregated by customer state."
+    columns:
+      - name: customer_state
+        tests:
+          - not_null
+          - unique
+
+  - name: mart_seller_performance
+    description: "Seller leaderboard with order volume, revenue, review score, and late rate."
+    columns:
+      - name: seller_id
+        tests:
+          - not_null
+          - unique
