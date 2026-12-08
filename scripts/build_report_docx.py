@@ -198,6 +198,7 @@ def build_docx() -> None:
             st.font.color.rgb = BLACK
             if style_name == "Normal":
                 st.font.size = Pt(12)
+                st.paragraph_format.line_spacing = 1.5
 
     lines = MD_PATH.read_text(encoding="utf-8").splitlines()
     i = 0
@@ -308,7 +309,7 @@ def build_docx() -> None:
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(4)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.line_spacing = 1.5
             add_formatted_runs(p, re.sub(r"^\d+\.\s+", "", stripped), size_pt=12.0)
 
         # Bullet list -> justify, 12pt Times New Roman
@@ -317,7 +318,7 @@ def build_docx() -> None:
             p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(3)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.line_spacing = 1.5
             add_formatted_runs(p, stripped[2:].strip(), size_pt=12.0)
 
         # Body paragraph -> justify, first-line indent 0.5 inch (1 tab), 12pt Times New Roman
@@ -327,7 +328,7 @@ def build_docx() -> None:
             p.paragraph_format.first_line_indent = Inches(0.5)
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(6)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.line_spacing = 1.5
             add_formatted_runs(p, stripped, size_pt=12.0)
 
         i += 1
