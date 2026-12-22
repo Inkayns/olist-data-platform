@@ -81,6 +81,8 @@ Berdasarkan hasil *data profiling* langsung terhadap 9 *file* CSV mentah Olist, 
 
 *Platform* dibangun menggunakan pola *extract, load, and transform* (ELT) dengan *medallion architecture* di atas PostgreSQL 18 sebagai *data warehouse* utama dan direplikasi secara portabel ke Google Colab menggunakan *in-memory* DuckDB SQL.
 
+Pemilihan pendekatan **ELT** (dan bukan **ETL** tradisional) didasarkan pada kebutuhan auditabilitas dan fleksibilitas *pipeline*. Pada pola ETL klasik, data harus dibersihkan terlebih dahulu di luar *database* sebelum dimuat ke *data warehouse*, sehingga apabila muncul anomali format baru atau perubahan aturan bisnis, proses ekstraksi dari sumber asli harus diulang dari awal. Sebaliknya, pada pola ELT, seluruh 9 *file* CSV mentah langsung dimuat apa adanya ke lapisan `bronze` menggunakan `COPY` dalam waktu kurang dari 4,58 detik, lalu seluruh transformasi dijalankan di dalam *database* oleh `dbt Core`. Dengan cara ini, salinan data mentah tetap terjaga sebagai sumber kebenaran (*single source of truth*), proses *load* terhindar dari kegagalan tipe data, dan aturan pembersihan pada lapisan `silver` maupun `gold` dapat diperbarui sewaktu-waktu tanpa perlu mengulang ekstraksi data mentah.
+
 ```diagram:arch```
 
 ### 3.2 Pemilihan Stack Teknologi Data Engineering
@@ -109,6 +111,8 @@ Database `olist_dw` diinisialisasi otomatis oleh `src/init_db.py` dengan tiga *s
 ```diagram:erd```
 
 Selain 5 tabel *dimension* (`dim_customers`, `dim_products`, `dim_sellers`, `dim_geolocation`, `dim_date`) dan 4 tabel *fact* (`fct_orders`, `fct_order_items`, `fct_payments`, `fct_reviews`), dibangun 3 *business data mart* siap pakai, yaitu `gold.mart_sales_monthly` (24 baris), `gold.mart_delivery_sla` (27 baris), dan `gold.mart_seller_performance` (3.053 baris). Pada pengujian kualitas otomatis via `dbt test`, seluruh 50 aturan uji (`unique`, `not_null`, `relationships`, dan `accepted_values`) berhasil lulus 100% (`PASS=50 WARN=0 ERROR=0`).
+
+Dalam pemodelan *star schema* tersebut, terdapat perbedaan konseptual yang tegas antara **produk** dan **item**. **Produk** (`dim_products`) merepresentasikan entitas master katalog barang unik berdasarkan `product_id` beserta atribut fisiknya seperti kategori, berat, dan dimensi. Sebaliknya, **item** (`fct_order_items`) merepresentasikan **jumlah item** atau baris unit barang yang dibeli pada setiap transaksi pesanan (`order_item_id`). Sebagai contoh, satu produk yang sama dapat tercatat sebagai beberapa *item* apabila dibeli berulang kali, atau satu pesanan dapat terdiri atas beberapa *jumlah item* sekaligus. Pemisahan kedua konsep ini menjaga agar perhitungan volume *jumlah item* terjual, harga barang, dan ongkos kirim tetap presisi tanpa mencampuradukkan rincian transaksi dengan data master katalog produk.
 
 ## BAB 4 EKSEKUSI PIPELINE DAN VISUALISASI PADA GOOGLE COLAB
 
