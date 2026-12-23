@@ -9,6 +9,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = BASE_DIR / "docs"
+ACAD_DOCX = DOCS_DIR / "laporan_versi_akademik" / "LAPORAN_DATA_PLATFORM_OLIST.docx"
 OUT_PATH = DOCS_DIR / "laporan_versi_modul" / "LAPORAN_DATA_PLATFORM_OLIST_MODUL.docx"
 
 ARCH_IMG = DOCS_DIR / "fig_arsitektur_medallion.png"
@@ -371,6 +372,48 @@ def add_page_number_footer(doc: Document) -> None:
         r1._r.append(instrText)
         r1._r.append(fldChar2)
         r1._r.append(fldChar3)
+
+
+def load_colab_tables() -> dict[str, str]:
+    """Extract all Colab code and output boxes from the academic docx."""
+    src = Document(ACAD_DOCX)
+    blocks: dict[str, str] = {}
+    for t in src.tables:
+        hdr = t.rows[0].cells[0].text.strip()
+        if hdr.startswith("Kode Eksekusi Google Colab") or hdr.startswith("Output Eksekusi Google Colab"):
+            body = t.rows[1].cells[0].text.strip() if len(t.rows) > 1 else ""
+            blocks[hdr] = body
+    return blocks
+
+
+def add_colab_box(doc: Document, header: str, body: str, is_output: bool = False) -> None:
+    table = doc.add_table(rows=2, cols=1)
+    table.alignment = WD_TABLE_ALIGNMENT.CENTER
+    set_table_black_borders(table)
+
+    c0 = table.rows[0].cells[0]
+    set_cell_shading(c0, "E5E7EB")
+    p0 = c0.paragraphs[0]
+    p0.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p0.paragraph_format.line_spacing = 1.15
+    p0.paragraph_format.space_before = Pt(3)
+    p0.paragraph_format.space_after = Pt(3)
+    r0 = p0.add_run(header)
+    apply_font(r0, 10.5, bold=True, font_name=FONT_TNR)
+
+    c1 = table.rows[1].cells[0]
+    set_cell_shading(c1, "F9FAFB" if is_output else "F3F4F6")
+    p1 = c1.paragraphs[0]
+    p1.alignment = WD_ALIGN_PARAGRAPH.LEFT
+    p1.paragraph_format.line_spacing = 1.08
+    p1.paragraph_format.space_before = Pt(3)
+    p1.paragraph_format.space_after = Pt(3)
+    r1 = p1.add_run(body)
+    apply_font(r1, 8.5, bold=False, font_name=FONT_MONO)
+
+    sp = doc.add_paragraph()
+    sp.paragraph_format.space_before = Pt(0)
+    sp.paragraph_format.space_after = Pt(4)
 
 
 def build_doc() -> None:
@@ -766,47 +809,68 @@ def build_doc() -> None:
     )
 
     # PRAKTIK 3
-    add_h2(doc, "Praktik 3. Eksekusi Pipeline Portabel dan Visualisasi di Google Colab")
+    add_h2(doc, "Praktik 3. Eksekusi Pipeline dan Visualisasi Lengkap pada Google Colab")
     add_table(
         doc,
         ["Atribut", "Keterangan"],
         [
-            ["Tujuan", "Menjalankan replikasi penuh *Bronze-Silver-Gold* secara portabel di Google Colab dan menghasilkan 3 grafik analitik."],
-            ["Perkiraan Waktu", "10 menit (dapat dijalankan langsung di *browser* tanpa instalasi PostgreSQL lokal)."],
-            ["Yang Terjadi", "DuckDB memproses 9 berkas CSV Kaggle menjadi metrik GMV, SLA logistik wilayah, dan dampak keterlambatan terhadap skor ulasan."],
+            ["Tujuan", "Menjalankan seluruh *pipeline* *Bronze-Silver-Gold*, validasi kualitas, dan 3 visualisasi grafik di Google Colab."],
+            ["Perkiraan Waktu", "15 menit (dapat dijalankan ulang langsung di *browser* melalui DuckDB tanpa instalasi PostgreSQL lokal)."],
+            ["Yang Terjadi", "Seluruh 11 sel Google Colab dieksekusi berurutan dari pengunduhan data Kaggle, *profiling*, *Bronze*, *Silver*, *Gold*, validasi, hingga 3 grafik temuan bisnis."],
         ],
         has_header=False,
     )
 
-    add_h3(doc, "Langkah 1. Setup Lingkungan dan Pengunduhan Dataset Kaggle")
-    add_code_box(
-        doc,
-        "import io, zipfile, urllib.request, duckdb, pandas as pd\n"
-        "url = 'https://www.kaggle.com/api/v1/datasets/download/olistbr/brazilian-ecommerce'\n"
-        "# Ekstraksi otomatis 9 file CSV ke data/raw/",
-    )
+    colab_blocks = load_colab_tables()
+
+    def emit_colab_pair(sel_num: int, include_output: bool = True) -> None:
+        k_hdr = f"Kode Eksekusi Google Colab (Sel {sel_num})"
+        o_hdr = f"Output Eksekusi Google Colab (Sel {sel_num})"
+        if k_hdr in colab_blocks:
+            add_colab_box(doc, k_hdr, colab_blocks[k_hdr], is_output=False)
+        if include_output and o_hdr in colab_blocks:
+            add_colab_box(doc, o_hdr, colab_blocks[o_hdr], is_output=True)
+
+    add_h3(doc, "Langkah 1. Setup dan Pengunduhan Dataset Kaggle (Sel 1)")
+    add_p(doc, "Menyiapkan pustaka `duckdb`, `pandas`, dan `matplotlib`, lalu mengunduh 9 berkas CSV Olist dari Kaggle secara otomatis.")
+    emit_colab_pair(1)
+
+    add_h3(doc, "Langkah 2. Profiling Data Mentah Sebelum Pengolahan (Sel 2)")
+    add_p(doc, "Membaca sampel berkas mentah untuk membuktikan keberadaan 5 permasalahan teknis awal pada dataset Olist.")
+    emit_colab_pair(2)
+
+    add_h3(doc, "Langkah 3. Penyimpanan Awal Layer Bronze di DuckDB (Sel 3)")
+    add_p(doc, "Memuat seluruh 9 berkas CSV mentah ke skema `bronze.*` pada DuckDB (`olist_dw.duckdb`) dengan tipe teks dan stempel waktu `_ingested_at`.")
+    emit_colab_pair(3)
+
+    add_h3(doc, "Langkah 4. Transformasi Data Layer Silver (Sel 4 sampai Sel 6)")
     add_p(
         doc,
-        "Keluaran sel pertama memastikan 9 berkas CSV (*customers*, *geolocation*, *order_items*, *order_payments*, "
-        "*order_reviews*, *orders*, *products*, *sellers*, dan *category_translation*) tersedia dengan total ukuran 120,2 MB.",
+        "Transformasi pembersihan dipecah menjadi tiga sel SQL agar mudah ditelusuri: (Sel 4) konversi waktu dan kalkulasi "
+        "keterlambatan pesanan serta item, (Sel 5) perbaikan *typo* nama kolom produk, terjemahan kategori Bahasa Inggris, dan pembayaran, "
+        "serta (Sel 6) deduplikasi ulasan menggunakan `ROW_NUMBER()` dan deduplikasi 1.000.163 baris geolokasi menjadi 19.015 kode pos unik.",
     )
+    emit_colab_pair(4)
+    emit_colab_pair(5)
+    emit_colab_pair(6)
 
-    add_h3(doc, "Langkah 2. Pemrosesan ELT DuckDB (Bronze, Silver, Gold)")
-    add_code_box(
-        doc,
-        "con = duckdb.connect(':memory:')\n"
-        "con.execute('CREATE SCHEMA bronze; CREATE SCHEMA silver; CREATE SCHEMA gold;')\n"
-        "# Eksekusi transformasi SQL Silver, Star Schema Gold, dan Data Mart",
-    )
+    add_h3(doc, "Langkah 5. Pembangunan Data Layer Gold Star Schema dan Data Mart (Sel 7 sampai Sel 9)")
     add_p(
         doc,
-        "Pada tahap ini DuckDB membentuk lapisan `gold` yang menghasilkan 98.207 pesanan valid dengan total *Gross Merchandise Value* "
-        "(GMV) sebesar **BRL 15,74 juta**, puncak transaksi pada **November 2017 (*Black Friday*)** sebesar **BRL 1,17 juta**, "
-        "serta dominasi pembayaran kartu kredit sebesar **78,34%** disusul *boleto* sebesar **17,92%**.",
+        "Membentuk lengkap 12 tabel `gold` yang terdiri atas 5 tabel *dimension*, 4 tabel *fact*, dan 3 *business data mart* "
+        "(`mart_sales_monthly`, `mart_delivery_sla`, dan `mart_seller_performance`).",
     )
+    emit_colab_pair(7)
+    emit_colab_pair(8)
+    emit_colab_pair(9)
 
-    add_h3(doc, "Langkah 3. Visualisasi Temuan Empiris Utama")
-    add_p(doc, "Berikut tiga visualisasi terpisah yang dihasilkan langsung oleh *notebook* Google Colab:")
+    add_h3(doc, "Langkah 6. Pemrosesan dan Validasi Kualitas Data (Sel 10)")
+    add_p(doc, "Menguji seluruh tabel `silver` dan `gold` secara otomatis untuk memastikan nol pelanggaran kunci utama, relasi, dan kategori.")
+    emit_colab_pair(10)
+
+    add_h3(doc, "Langkah 7. Visualisasi Hasil Analisa pada Google Colab (Sel 11)")
+    add_p(doc, "Berikut kode visualisasi pada Google Colab beserta tiga grafik terpisah yang dihasilkan langsung oleh *notebook*:")
+    emit_colab_pair(11, include_output=False)
     add_figure(doc, FIG1_IMG, "Gambar 3", "Tren GMV Bulanan dan Metode Pembayaran E-Commerce Olist", width_in=5.8)
     add_figure(doc, FIG2_IMG, "Gambar 4", "Tingkat Keterlambatan Pengiriman per Negara Bagian (SLA Logistik)", width_in=5.8)
     add_figure(doc, FIG3_IMG, "Gambar 5", "Dampak Keterlambatan Pengiriman terhadap Skor Ulasan Pelanggan", width_in=5.8)
