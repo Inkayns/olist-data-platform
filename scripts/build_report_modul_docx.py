@@ -10,6 +10,7 @@ from docx.shared import Inches, Pt, RGBColor
 BASE_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = BASE_DIR / "docs"
 ACAD_DOCX = DOCS_DIR / "laporan_versi_akademik" / "LAPORAN_DATA_PLATFORM_OLIST.docx"
+COLAB_SHOT_DIR = DOCS_DIR / "laporan_versi_modul" / "colab_screenshots"
 OUT_PATH = DOCS_DIR / "laporan_versi_modul" / "LAPORAN_DATA_PLATFORM_OLIST_MODUL.docx"
 
 ARCH_IMG = DOCS_DIR / "fig_arsitektur_medallion.png"
@@ -824,6 +825,14 @@ def build_doc() -> None:
     colab_blocks = load_colab_tables()
 
     def emit_colab_pair(sel_num: int, include_output: bool = True) -> None:
+        shot_path = COLAB_SHOT_DIR / f"colab_sel_{sel_num:02d}.png"
+        if shot_path.exists():
+            p_shot = doc.add_paragraph()
+            p_shot.alignment = WD_ALIGN_PARAGRAPH.CENTER
+            p_shot.paragraph_format.space_before = Pt(4)
+            p_shot.paragraph_format.space_after = Pt(6)
+            p_shot.add_run().add_picture(str(shot_path), width=Inches(6.1))
+            return
         k_hdr = f"Kode Eksekusi Google Colab (Sel {sel_num})"
         o_hdr = f"Output Eksekusi Google Colab (Sel {sel_num})"
         if k_hdr in colab_blocks:
