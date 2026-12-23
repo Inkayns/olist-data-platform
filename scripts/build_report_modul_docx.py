@@ -9,7 +9,7 @@ from docx.shared import Inches, Pt, RGBColor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DOCS_DIR = BASE_DIR / "docs"
-OUT_PATH = DOCS_DIR / "LAPORAN_DATA_PLATFORM_OLIST.docx"
+OUT_PATH = DOCS_DIR / "laporan_versi_modul" / "LAPORAN_DATA_PLATFORM_OLIST_MODUL.docx"
 
 ARCH_IMG = DOCS_DIR / "fig_arsitektur_medallion.png"
 ERD_IMG = DOCS_DIR / "fig_erd_star_schema.png"
